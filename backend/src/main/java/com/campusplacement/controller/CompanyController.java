@@ -26,16 +26,16 @@ public class CompanyController {
         return ResponseEntity.ok(ApiResponse.success("Verified companies retrieved", companies));
     }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<CompanyResponse>> getCompanyById(@PathVariable Long id) {
-        CompanyResponse company = companyService.getCompanyById(id);
-        return ResponseEntity.ok(ApiResponse.success("Company profile retrieved", company));
-    }
-
     @GetMapping("/me")
     @PreAuthorize("hasRole('RECRUITER')")
     public ResponseEntity<ApiResponse<CompanyResponse>> getMyCompany(@AuthenticationPrincipal UserDetails userDetails) {
         CompanyResponse company = companyService.getCompanyByEmail(userDetails.getUsername());
         return ResponseEntity.ok(ApiResponse.success("Recruiter company profile retrieved", company));
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<ApiResponse<CompanyResponse>> getCompanyById(@PathVariable Long id) {
+        CompanyResponse company = companyService.getCompanyById(id);
+        return ResponseEntity.ok(ApiResponse.success("Company profile retrieved", company));
     }
 }

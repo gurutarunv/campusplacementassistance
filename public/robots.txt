@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /src/
+Disallow: /.env
+
+# Sitemap location
+Sitemap: https://campus-placement.example.com/sitemap.xml

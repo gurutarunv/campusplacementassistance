@@ -1165,3 +1165,252 @@ footer {
     border-color: var(--primary) !important;
     color: var(--primary) !important;
 }
+
+
+/* ===== Responsive Design: Tablet & Mobile ===== */
+
+/* Tablet: 601px - 1024px */
+@media (max-width: 1024px) {
+    .container {
+        padding: 24px 20px;
+    }
+    .hero-title {
+        font-size: 36px;
+    }
+    .stats-row {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    .main-nav {
+        padding: 10px 20px;
+    }
+    .grid-2 {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Mobile: up to 600px */
+@media (max-width: 600px) {
+    .container {
+        padding: 16px 14px;
+    }
+
+    /* Navbar */
+    .main-nav {
+        padding: 10px 14px;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    .nav-links {
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .nav-user {
+        font-size: 12px;
+        padding: 5px 10px;
+    }
+
+    /* Hero */
+    .hero-container {
+        grid-template-columns: 1fr;
+        padding: 24px 0 16px 0;
+        text-align: center;
+    }
+    .hero-title {
+        font-size: 28px;
+        letter-spacing: -0.4px;
+    }
+    .hero-subtitle {
+        font-size: 15px;
+    }
+    .hero-actions {
+        justify-content: center;
+    }
+    .stat-badge-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+    .stat-badge-item .stat-val {
+        font-size: 24px;
+    }
+
+    /* Stats Row */
+    .stats-row {
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+    .stat-card {
+        padding: 14px 16px;
+        gap: 12px;
+    }
+    .stat-icon {
+        width: 42px;
+        height: 42px;
+        font-size: 20px;
+    }
+    .stat-info .stat-number {
+        font-size: 22px;
+    }
+    .stat-info .stat-label {
+        font-size: 12px;
+    }
+
+    /* Grids */
+    .grid-2,
+    .grid-3,
+    .grid-4 {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    /* Tables - horizontal scroll on mobile */
+    .premium-table-wrapper {
+        border-radius: var(--border-radius-sm);
+    }
+    .premium-table th,
+    .premium-table td {
+        padding: 10px 12px;
+        font-size: 12.5px;
+    }
+
+    /* Auth / Login Box */
+    .container-box {
+        padding: 24px 18px;
+        border-radius: var(--border-radius-md);
+    }
+    .auth-tabs {
+        gap: 2px;
+    }
+    .auth-tab {
+        font-size: 12.5px;
+        padding: 8px 6px;
+    }
+
+    /* Buttons */
+    .btn-primary,
+    .btn-outline,
+    .btn-secondary {
+        font-size: 13.5px;
+        padding: 9px 14px;
+    }
+
+    /* Profile Panel */
+    .profile-panel {
+        flex-direction: column;
+        text-align: center;
+        padding: 20px;
+        gap: 14px;
+    }
+
+    /* Job Cards */
+    .jobs-grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+    .job-card {
+        padding: 18px;
+    }
+
+    /* Demo pills */
+    .demo-portals-box {
+        padding: 10px 12px;
+    }
+    .demo-pill-btn {
+        font-size: 11.5px !important;
+        padding: 4px 10px !important;
+    }
+
+    /* Modals */
+    .modal {
+        padding: 12px;
+        align-items: flex-end;
+    }
+    .modal-content {
+        max-width: 100%;
+        max-height: 92vh;
+        border-radius: var(--border-radius-md) var(--border-radius-md) 0 0;
+        padding: 22px 18px;
+    }
+
+    /* Toast */
+    .toast-container {
+        bottom: 12px;
+        right: 12px;
+        left: 12px;
+        width: auto;
+        max-width: 100%;
+    }
+
+    /* Dashboard header */
+    .accent-title {
+        font-size: 22px !important;
+    }
+    .user-role {
+        font-size: 10px;
+    }
+
+    /* Feature section */
+    .feature-section {
+        padding: 30px 0;
+    }
+    .feature-card {
+        padding: 20px 18px;
+    }
+
+    /* Resume uploader */
+    .resume-file-info {
+        min-width: 0;
+    }
+    .resume-actions {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+/* Extra small: below 380px */
+@media (max-width: 380px) {
+    .stats-row {
+        grid-template-columns: 1fr;
+    }
+    .stat-badge-grid {
+        grid-template-columns: 1fr;
+    }
+    .hero-title {
+        font-size: 24px;
+    }
+    .auth-tab {
+        font-size: 11.5px;
+        padding: 7px 4px;
+    }
+}
+
+
+/* ===== Mobile Hamburger Navigation ===== */
+.nav-hamburger {
+    display: none;
+}
+
+.nav-mobile-menu {
+    display: none;
+}
+
+@media (max-width: 600px) {
+    .nav-links-desktop {
+        display: none !important;
+    }
+
+    .nav-hamburger {
+        display: inline-flex !important;
+    }
+
+    .nav-mobile-menu {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        width: 100%;
+        padding: 12px 0 4px 0;
+        border-top: 1px solid var(--slate-200);
+        margin-top: 8px;
+        order: 3;
+    }
+}

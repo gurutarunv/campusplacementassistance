@@ -31,7 +31,35 @@ export default function LoginPage({ onNavigate, onBack, addToast, setCurrentUser
       setUsernameOrEmail('admin@campus.edu');
       setPassword('Admin@123');
     }
-    addToast(`Filled demo credentials for ${demoRole}. Click Sign In to evaluate.`, 'info');
+    // Seed offline demo accounts in user_db for fallback mode
+    const db = JSON.parse(localStorage.getItem('user_db')) || {};
+    if (!db['student@campus.edu']) {
+      db['student@campus.edu'] = { username: 'Guru Prasad', password: 'Student@123', role: 'student', email: 'student@campus.edu' };
+    }
+    if (!db['recruiter@google.com']) {
+      db['recruiter@google.com'] = { username: 'Google LLC', password: 'Recruiter@123', role: 'company', email: 'recruiter@google.com', companyName: 'Google LLC' };
+    }
+    if (!db['admin@campus.edu']) {
+      db['admin@campus.edu'] = { username: 'Placement Officer', password: 'Admin@123', role: 'admin', email: 'admin@campus.edu' };
+    }
+    localStorage.setItem('user_db', JSON.stringify(db));
+    // Seed student profile for demo student
+    const profiles = JSON.parse(localStorage.getItem('student_profiles')) || {};
+    if (!profiles['student@campus.edu']) {
+      profiles['student@campus.edu'] = {
+        name: 'Guru Prasad',
+        email: 'student@campus.edu',
+        mobile: '+91 98765 43210',
+        branch: 'Computer Science & Engineering',
+        graduationYear: 2026,
+        cgpa: 8.85,
+        skills: ['Java', 'Spring Boot', 'React', 'MySQL', 'Docker'],
+        resumeUrl: null,
+        resumeFileName: null
+      };
+      localStorage.setItem('student_profiles', JSON.stringify(profiles));
+    }
+    addToast(`Demo credentials filled. Click Sign In to evaluate.`, 'info');
   };
 
   const handleLoginSubmit = async (e) => {

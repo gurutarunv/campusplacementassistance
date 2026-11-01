@@ -200,6 +200,13 @@ export const interviewsApi = {
     })
 };
 
+// 5b. Company Services
+export const companyApi = {
+  getMyCompany: () => request('/companies/me'),
+  getCompanyById: (id) => request(`/companies/${id}`),
+  getAllVerifiedCompanies: () => request('/companies')
+};
+
 // 6. Admin & Governance Services
 export const adminApi = {
   getDashboardStats: () => request('/admin/dashboard'),
