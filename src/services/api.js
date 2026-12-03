@@ -5,6 +5,9 @@
 
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api/v1';
 
+// Fired on window when the backend rejects the stored token (expired / revoked).
+export const SESSION_EXPIRED_EVENT = 'auth:session-expired';
+
 async function request(endpoint, options = {}) {
   const token = localStorage.getItem('auth_token');
   const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
@@ -27,6 +30,16 @@ async function request(endpoint, options = {}) {
     const contentType = response.headers.get('content-type') || '';
     
     if (!response.ok) {
+      // A 401 on an authenticated call means the JWT expired or the account was disabled.
+      // Clear the stale session so the UI doesn't keep acting "logged in" with a dead token.
+      // (Only the first failing request reacts; parallel ones see the token already cleared.)
+      if (response.status === 401 && token && !endpoint.startsWith('/auth/login')
+          && localStorage.getItem('auth_token') === token) {
+        localStorage.removeItem('auth_token');
+        localStorage.removeItem('current_user');
+        window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT));
+      }
+
       let errorMsg = `HTTP Error ${response.status}`;
       if (contentType.includes('application/json')) {
         const errorData = await response.json();

@@ -74,6 +74,10 @@ public class JobServiceImpl implements JobService {
         Company company = companyRepository.findByUserId(user.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("No company profile associated with recruiter account."));
 
+        if (!company.isVerified()) {
+            throw new UnauthorizedException("Your company is pending verification by the placement office. You can publish job postings once it is approved.");
+        }
+
         Job job = new Job(
                 company,
                 request.getTitle(),

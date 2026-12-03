@@ -87,9 +87,16 @@ class AuthenticationIntegrationTest {
     }
 
     @Test
-    void testAdminEndpoint_WithoutToken_ReturnsForbiddenOrUnauthorized() throws Exception {
+    void testAdminEndpoint_WithoutToken_Returns401Unauthorized() throws Exception {
         mockMvc.perform(get("/api/v1/admin/dashboard"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void testExpiredOrForgedToken_Returns401Unauthorized() throws Exception {
+        mockMvc.perform(get("/api/v1/admin/dashboard")
+                        .header("Authorization", "Bearer not.a.valid-token"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

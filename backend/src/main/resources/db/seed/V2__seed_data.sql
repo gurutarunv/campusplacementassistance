@@ -1,5 +1,7 @@
 -- ==========================================================
 -- Migration V2: Baseline Development & Demo Seed Data
+-- DEV / DEMO ONLY: this folder (db/seed) is added to Flyway's locations only by the
+-- dev profile. It contains publicly known passwords and must never run in production.
 -- Passwords:
 -- Admin: Admin@123 ($2a$10$rcD/pqiDcs.R.N1FTER5petePgmidFHuZv1YJNGG.shpK5f1CQGwe)
 -- Recruiter: Recruiter@123 ($2a$10$rp4vE8nPfWvpxE10h1QvIe401cxyO9Z57ReuEQ7hH9gFCfMaq9//K)
@@ -27,9 +29,9 @@ INSERT INTO companies (user_id, company_name, industry, website, location, logo_
 
 -- Seed Job Postings (IDs 1, 2, 3)
 INSERT INTO jobs (company_id, title, stream, job_type, min_cgpa, eligible_branches, location, salary_package, description, required_skills, application_deadline, status) VALUES
-(1, 'Software Development Engineer - Cloud & Infrastructure', 'IT', 'FULL_TIME', 8.0, 'CS, IT, ECE', 'Hyderabad / Bengaluru', '₹24 - 32 LPA', 'Design and deploy scalable distributed systems, cloud infrastructure components, and high-performance backend APIs.', 'Java, C++, Distributed Systems, Data Structures, Spring Boot', '2026-11-30', 'ACTIVE'),
-(2, 'Cloud Support & Backend Systems Engineer', 'IT', 'FULL_TIME', 7.5, 'CS, IT, ECE, EE', 'Hyderabad / Chennai', '₹18 - 26 LPA', 'Build enterprise-grade cloud telemetry tools, AWS Lambda serverless functions, and Java API services.', 'Java, Python, AWS, Linux, Networking, SQL', '2026-12-15', 'ACTIVE'),
-(3, 'Clinical Research & Healthcare Coordinator', 'NON_IT', 'FULL_TIME', 6.5, 'Bio-Technology, Life Sciences, Pharmacy', 'Mumbai / Delhi', '₹8 - 14 LPA', 'Coordinate clinical trials, manage regulatory compliance, and liaise with healthcare investigators.', 'Clinical Data Management, GCP Compliance, Life Sciences Degree', '2026-12-20', 'ACTIVE');
+(1, 'Software Development Engineer - Cloud & Infrastructure', 'IT', 'FULL_TIME', 8.0, 'CS, IT, ECE', 'Hyderabad / Bengaluru', '₹24 - 32 LPA', 'Design and deploy scalable distributed systems, cloud infrastructure components, and high-performance backend APIs.', 'Java, C++, Distributed Systems, Data Structures, Spring Boot', CURRENT_DATE + INTERVAL '2' MONTH, 'ACTIVE'),
+(2, 'Cloud Support & Backend Systems Engineer', 'IT', 'FULL_TIME', 7.5, 'CS, IT, ECE, EE', 'Hyderabad / Chennai', '₹18 - 26 LPA', 'Build enterprise-grade cloud telemetry tools, AWS Lambda serverless functions, and Java API services.', 'Java, Python, AWS, Linux, Networking, SQL', CURRENT_DATE + INTERVAL '3' MONTH, 'ACTIVE'),
+(3, 'Clinical Research & Healthcare Coordinator', 'NON_IT', 'FULL_TIME', 6.5, 'Bio-Technology, Life Sciences, Pharmacy', 'Mumbai / Delhi', '₹8 - 14 LPA', 'Coordinate clinical trials, manage regulatory compliance, and liaise with healthcare investigators.', 'Clinical Data Management, GCP Compliance, Life Sciences Degree', CURRENT_DATE + INTERVAL '2' MONTH, 'ACTIVE');
 
 -- Seed Sample Application & Interview
 INSERT INTO applications (student_profile_id, job_id, status, cover_note, applied_at) VALUES

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { jobsApi, applicationsApi, interviewsApi, studentApi, authApi } from '../services/api';
+import { jobsApi, applicationsApi, interviewsApi, studentApi, authApi, companyApi } from '../services/api';
 
 export default function RecruiterDashboard({ user, onNavigate, onBack, addToast }) {
   const [applications, setApplications] = useState([]);
@@ -9,6 +9,8 @@ export default function RecruiterDashboard({ user, onNavigate, onBack, addToast 
 
   // Company info from account
   const [recruiterCompanyName, setRecruiterCompanyName] = useState('');
+  // null = unknown (backend offline), true/false = verification state from the backend
+  const [companyVerified, setCompanyVerified] = useState(null);
 
   // Post Job Modal states
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -76,6 +78,14 @@ export default function RecruiterDashboard({ user, onNavigate, onBack, addToast 
 
     // Resolve company name
     await resolveCompanyName();
+
+    // Company verification status (new companies must be approved by the placement office)
+    try {
+      const companyRes = await companyApi.getMyCompany();
+      setCompanyVerified(Boolean(companyRes?.data?.verified));
+    } catch {
+      setCompanyVerified(null);
+    }
 
     let fetchedFromBackend = false;
 
@@ -188,13 +198,24 @@ export default function RecruiterDashboard({ user, onNavigate, onBack, addToast 
       };
       const res = await jobsApi.createJob(backendPayload);
       if (res?.data) {
-        addToast(`Successfully published "${trimmedTitle}" via backend!`, 'success');
+        addToast(`Placement drive "${trimmedTitle}" is now active!`, 'success');
+        setJobTitle('');
+        setJobDesc('');
+        setRequirements('');
+        setIsModalOpen(false);
+        loadRecruiterData();
+        return;
       }
-    } catch {
-      // Offline fallback
+    } catch (err) {
+      // The server answered with an error (e.g. company pending verification, validation):
+      // show it instead of pretending the job was published.
+      if (!err.isNetworkError) {
+        addToast(err.message || 'Could not publish this job posting.', 'error');
+        return;
+      }
     }
 
-    // 2. Also persist in local storage
+    // 2. Server unreachable: keep a local draft so the work isn't lost
     const requirementsArray = requirements
       .split(',')
       .map((r) => r.trim())
@@ -217,7 +238,7 @@ export default function RecruiterDashboard({ user, onNavigate, onBack, addToast 
     currentPostedJobs.push(newJob);
 
     localStorage.setItem('posted_jobs', JSON.stringify(currentPostedJobs));
-    addToast(`Placement drive "${trimmedTitle}" is now active!`, 'success');
+    addToast(`Server unreachable: "${trimmedTitle}" was saved locally only and is NOT visible to students yet.`, 'info');
 
     // Reset Form & Close Modal
     setJobTitle('');
@@ -233,6 +254,7 @@ export default function RecruiterDashboard({ user, onNavigate, onBack, addToast 
     if (!targetApp) return;
 
     const applicantName = targetApp.studentName;
+    const previousStatus = targetApp.status;
     targetApp.status = newStatus;
     setApplications([...allApplications]);
 
@@ -243,6 +265,13 @@ export default function RecruiterDashboard({ user, onNavigate, onBack, addToast 
       try {
         await applicationsApi.updateStatus(targetApp.id, backendStatus, `Stage updated to ${newStatus}`);
       } catch (err) {
+        if (!err.isNetworkError) {
+          // Rejected by the server (e.g. candidate withdrew, outcome already final): undo the optimistic change
+          targetApp.status = previousStatus;
+          setApplications([...allApplications]);
+          addToast(err.message || `Could not update ${applicantName}'s stage.`, 'error');
+          return false;
+        }
         console.warn('Backend status update note:', err.message);
       }
     }
@@ -272,6 +301,10 @@ export default function RecruiterDashboard({ user, onNavigate, onBack, addToast 
           feedbackNotes: `Scheduled interview round: ${interviewRound}`
         });
       } catch (err) {
+        if (!err.isNetworkError) {
+          addToast(err.message || 'Could not schedule this interview.', 'error');
+          return;
+        }
         console.warn('Backend interview scheduling note:', err.message);
       }
     }
@@ -712,12 +745,12 @@ export default function RecruiterDashboard({ user, onNavigate, onBack, addToast 
                     transform: 'translateY(-50%)',
                     fontSize: '11px',
                     fontWeight: 700,
-                    color: 'var(--accent-emerald)',
-                    background: 'var(--accent-emerald-light)',
+                    color: companyVerified === false ? '#b45309' : 'var(--accent-emerald)',
+                    background: companyVerified === false ? '#fef3c7' : 'var(--accent-emerald-light)',
                     padding: '2px 7px',
                     borderRadius: '10px',
                     whiteSpace: 'nowrap'
-                  }}>✓ Verified</span>
+                  }}>{companyVerified === false ? '⏳ Pending approval' : '✓ Verified'}</span>
                 </div>
                 <span style={{ fontSize: '11.5px', color: 'var(--slate-500)', marginTop: '4px', display: 'block' }}>
                   Automatically set to your registered company. Cannot be changed.

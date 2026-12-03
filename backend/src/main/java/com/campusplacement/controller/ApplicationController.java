@@ -72,8 +72,10 @@ public class ApplicationController {
 
     @GetMapping("/{id}")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<ApiResponse<ApplicationResponse>> getApplicationById(@PathVariable Long id) {
-        ApplicationResponse app = applicationService.getApplicationById(id);
+    public ResponseEntity<ApiResponse<ApplicationResponse>> getApplicationById(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        ApplicationResponse app = applicationService.getApplicationById(id, userDetails.getUsername());
         return ResponseEntity.ok(ApiResponse.success("Application details retrieved", app));
     }
 }

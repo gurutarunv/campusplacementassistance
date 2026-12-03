@@ -1,14 +1,26 @@
 #!/bin/sh
 # ----------------------------------------------------------------------------
-# Apache Maven Wrapper startup script for POSIX
+# Maven launcher for POSIX shells (Linux, macOS, Git Bash)
+#
+# Mirrors mvnw.ps1: uses the Maven distribution bundled in .mvn/ when present,
+# otherwise falls back to the official Maven Wrapper jar.
+# (The previous script ran the wrapper jar with `java -jar`, which fails with
+#  "no main manifest attribute": maven-wrapper 3.x must be started via its main class.)
 # ----------------------------------------------------------------------------
+set -e
 
-WRAPPER_JAR="$(dirname "$0")/.mvn/wrapper/maven-wrapper.jar"
-WRAPPER_PROPERTIES="$(dirname "$0")/.mvn/wrapper/maven-wrapper.properties"
+BASEDIR="$(cd "$(dirname "$0")" && pwd)"
+BUNDLED_MVN="$BASEDIR/.mvn/apache-maven-3.9.9/bin/mvn"
 
-if [ ! -f "$WRAPPER_JAR" ]; then
-    echo "Downloading Maven Wrapper..."
-    curl -o "$WRAPPER_JAR" https://repo.maven.apache.org/maven2/org/apache/maven/wrapper/maven-wrapper/3.3.2/maven-wrapper-3.3.2.jar
+if [ -f "$BUNDLED_MVN" ]; then
+    exec sh "$BUNDLED_MVN" "$@"
 fi
 
-exec java -Dmaven.multiModuleProjectDirectory="$(pwd)" -jar "$WRAPPER_JAR" "$@"
+WRAPPER_JAR="$BASEDIR/.mvn/wrapper/maven-wrapper.jar"
+if [ ! -f "$WRAPPER_JAR" ]; then
+    echo "Downloading Maven Wrapper..."
+    curl -fsSL -o "$WRAPPER_JAR" https://repo.maven.apache.org/maven2/org/apache/maven/wrapper/maven-wrapper/3.3.2/maven-wrapper-3.3.2.jar
+fi
+
+exec java -classpath "$WRAPPER_JAR" "-Dmaven.multiModuleProjectDirectory=$BASEDIR" \
+    org.apache.maven.wrapper.MavenWrapperMain "$@"

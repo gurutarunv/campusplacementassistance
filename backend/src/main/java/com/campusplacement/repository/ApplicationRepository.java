@@ -27,4 +27,14 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
     List<Application> findByRecruiterUserIdWithDetails(@Param("recruiterUserId") Long recruiterUserId);
 
     long countByStatus(ApplicationStatus status);
+
+    /** Number of distinct students holding at least one application in the given status. */
+    @Query("SELECT COUNT(DISTINCT a.studentProfile.id) FROM Application a WHERE a.status = :status")
+    long countDistinctStudentsByStatus(@Param("status") ApplicationStatus status);
+
+    /** True if the student has applied to any job posted by the recruiter's company. */
+    @Query("SELECT COUNT(a) > 0 FROM Application a " +
+           "WHERE a.studentProfile.user.id = :studentUserId AND a.job.company.user.id = :recruiterUserId")
+    boolean existsByStudentUserIdAndRecruiterUserId(@Param("studentUserId") Long studentUserId,
+                                                    @Param("recruiterUserId") Long recruiterUserId);
 }

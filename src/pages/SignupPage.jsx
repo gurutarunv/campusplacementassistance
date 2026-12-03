@@ -118,50 +118,11 @@ export default function SignupPage({ onNavigate, onBack, addToast, setCurrentUse
       } catch (err) {
         console.warn('[Signup] Backend registration notice:', err);
 
-        // Fallback for offline mode or network reachability
-        if (err.isNetworkError || err.message?.includes('connect to backend') || err.message?.includes('Failed to fetch')) {
-          const localId = Date.now();
-          const localToken = 'local-jwt-' + localId;
-          localStorage.setItem('auth_token', localToken);
-
-          const sessionUser = {
-            id: localId,
-            username: fullName.trim(),
-            email: email.trim().toLowerCase(),
-            role: 'student',
-            age: parseInt(age, 10)
-          };
-          localStorage.setItem('current_user', JSON.stringify(sessionUser));
-          if (setCurrentUser) setCurrentUser(sessionUser);
-
-          const profiles = JSON.parse(localStorage.getItem('student_profiles')) || {};
-          profiles[email.trim().toLowerCase()] = {
-            name: fullName.trim(),
-            age: parseInt(age, 10),
-            email: email.trim().toLowerCase(),
-            mobile: '',
-            branch: '',
-            graduationYear: '',
-            cgpa: '',
-            skills: [],
-            resumeUrl: null
-          };
-          localStorage.setItem('student_profiles', JSON.stringify(profiles));
-
-          // Save for offline login authentication
-          const localUsers = JSON.parse(localStorage.getItem('local_registered_users')) || [];
-          localUsers.push({
-            email: email.trim().toLowerCase(),
-            password: password,
-            fullName: fullName.trim(),
-            age: parseInt(age, 10),
-            role: 'student'
-          });
-          localStorage.setItem('local_registered_users', JSON.stringify(localUsers));
-
+        // No fake "offline" accounts: they stored the password in plain text in localStorage
+        // and created a session the backend would never accept.
+        if (err.isNetworkError) {
           setIsLoading(false);
-          addToast('Account created successfully! Proceeding to complete your profile & resume.', 'success');
-          setTimeout(() => onNavigate('onboarding'), 600);
+          addToast('Cannot reach the placement server. Please make sure the backend is running and try again.', 'error');
           return;
         }
 
@@ -180,7 +141,7 @@ export default function SignupPage({ onNavigate, onBack, addToast, setCurrentUse
           industry: industry.trim() || 'Technology',
           website: website.trim() || 'https://company.com',
           location: location.trim() || 'Bengaluru / Hybrid',
-          description: 'Verified corporate recruiter.'
+          description: 'Corporate recruiter partner.'
         });
 
         if (res && res.data && res.data.token) {
@@ -194,27 +155,16 @@ export default function SignupPage({ onNavigate, onBack, addToast, setCurrentUse
           localStorage.setItem('current_user', JSON.stringify(sessionUser));
           if (setCurrentUser) setCurrentUser(sessionUser);
 
-          addToast('Recruiter account created successfully! Redirecting...', 'success');
+          addToast('Recruiter account created! Your company is pending approval by the placement office; you can post jobs once it is verified.', 'success');
           setIsLoading(false);
           setTimeout(() => onNavigate('recruiter-dashboard'), 600);
           return;
         }
       } catch (err) {
         console.warn('[Signup] Recruiter registration notice:', err);
-        if (err.isNetworkError || err.message?.includes('connect to backend') || err.message?.includes('Failed to fetch')) {
-          const localId = Date.now();
-          localStorage.setItem('auth_token', 'local-jwt-' + localId);
-          const sessionUser = {
-            id: localId,
-            username: companyName.trim(),
-            email: email.trim().toLowerCase(),
-            role: 'company'
-          };
-          localStorage.setItem('current_user', JSON.stringify(sessionUser));
-          if (setCurrentUser) setCurrentUser(sessionUser);
+        if (err.isNetworkError) {
           setIsLoading(false);
-          addToast('Recruiter account created successfully! Redirecting...', 'success');
-          setTimeout(() => onNavigate('recruiter-dashboard'), 600);
+          addToast('Cannot reach the placement server. Please make sure the backend is running and try again.', 'error');
           return;
         }
 

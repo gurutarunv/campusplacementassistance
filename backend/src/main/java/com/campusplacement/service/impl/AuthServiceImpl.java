@@ -161,7 +161,7 @@ public class AuthServiceImpl implements AuthService {
                 request.getIndustry(),
                 request.getWebsite(),
                 request.getLocation(),
-                true, // Auto-verified for seamless dev evaluation
+                false, // New companies must be approved by a placement admin before they can post jobs
                 request.getDescription()
         );
         companyRepository.save(company);

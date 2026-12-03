@@ -31,3 +31,8 @@ backend/uploads/
 *.njsproj
 *.sln
 *.sw?
+
+# Environment secrets (keep the template)
+.env
+.env.*
+!.env.example

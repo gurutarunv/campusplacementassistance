@@ -45,7 +45,8 @@ public class AdminServiceImpl implements AdminService {
     @Transactional(readOnly = true)
     public AdminDashboardStatsResponse getDashboardStats() {
         long totalStudents = userRepository.countByRole(Role.ROLE_STUDENT);
-        long placedStudents = applicationRepository.countByStatus(ApplicationStatus.SELECTED);
+        // Count distinct students: one student selected by two companies is still one placed student
+        long placedStudents = applicationRepository.countDistinctStudentsByStatus(ApplicationStatus.SELECTED);
         long activeCompanies = companyRepository.countByIsVerified(true);
         long pendingCompanies = companyRepository.countByIsVerified(false);
         long activeJobs = jobRepository.countByStatus(JobStatus.ACTIVE);
@@ -80,7 +81,7 @@ public class AdminServiceImpl implements AdminService {
 
     @Override
     @Transactional
-    public CompanyResponse verifyCompany(Long companyId, boolean verify) {
+    public CompanyResponse verifyCompany(Long companyId, boolean verify, String adminEmail) {
         Company company = companyRepository.findById(companyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Company not found with id: " + companyId));
 
@@ -90,7 +91,7 @@ public class AdminServiceImpl implements AdminService {
         // Record Audit Log
         AuditLog log = new AuditLog(
                 verify ? "COMPANY_VERIFIED" : "COMPANY_REJECTED",
-                "admin@campus.edu",
+                adminEmail,
                 "Company",
                 companyId,
                 "Company " + company.getCompanyName() + " verification status changed to " + verify

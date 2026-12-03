@@ -9,7 +9,7 @@ import java.util.List;
 public interface AdminService {
     AdminDashboardStatsResponse getDashboardStats();
     List<CompanyResponse> getCompaniesByVerification(Boolean isVerified);
-    CompanyResponse verifyCompany(Long companyId, boolean verify);
+    CompanyResponse verifyCompany(Long companyId, boolean verify, String adminEmail);
     List<StudentProfileResponse> getAllStudents();
     List<AuditLog> getRecentAuditLogs();
 }

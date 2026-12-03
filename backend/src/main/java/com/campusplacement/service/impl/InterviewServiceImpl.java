@@ -11,6 +11,7 @@ import com.campusplacement.exception.ResourceNotFoundException;
 import com.campusplacement.repository.ApplicationRepository;
 import com.campusplacement.repository.InterviewRepository;
 import com.campusplacement.repository.UserRepository;
+import com.campusplacement.security.AccessGuard;
 import com.campusplacement.service.ApplicationService;
 import com.campusplacement.service.InterviewService;
 import com.campusplacement.service.NotificationService;
@@ -27,17 +28,20 @@ public class InterviewServiceImpl implements InterviewService {
     private final UserRepository userRepository;
     private final ApplicationService applicationService;
     private final NotificationService notificationService;
+    private final AccessGuard accessGuard;
 
     public InterviewServiceImpl(InterviewRepository interviewRepository,
                                 ApplicationRepository applicationRepository,
                                 UserRepository userRepository,
                                 ApplicationService applicationService,
-                                NotificationService notificationService) {
+                                NotificationService notificationService,
+                                AccessGuard accessGuard) {
         this.interviewRepository = interviewRepository;
         this.applicationRepository = applicationRepository;
         this.userRepository = userRepository;
         this.applicationService = applicationService;
         this.notificationService = notificationService;
+        this.accessGuard = accessGuard;
     }
 
     @Override
@@ -45,6 +49,9 @@ public class InterviewServiceImpl implements InterviewService {
     public InterviewResponse scheduleInterview(String recruiterEmail, InterviewScheduleRequest request) {
         Application application = applicationRepository.findById(request.getApplicationId())
                 .orElseThrow(() -> new ResourceNotFoundException("Application not found with id: " + request.getApplicationId()));
+
+        // Verify ownership BEFORE touching the interview record
+        accessGuard.assertCanManageJob(accessGuard.requireUser(recruiterEmail), application.getJob());
 
         Interview interview = interviewRepository.findByApplicationId(application.getId())
                 .orElseGet(() -> new Interview(application, request.getInterviewDate(), request.getInterviewType(), request.getLocationOrLink()));
@@ -102,9 +109,11 @@ public class InterviewServiceImpl implements InterviewService {
 
     @Override
     @Transactional
-    public InterviewResponse updateInterviewFeedback(Long interviewId, String feedbackNotes) {
+    public InterviewResponse updateInterviewFeedback(Long interviewId, String recruiterEmail, String feedbackNotes) {
         Interview interview = interviewRepository.findById(interviewId)
                 .orElseThrow(() -> new ResourceNotFoundException("Interview not found with id: " + interviewId));
+
+        accessGuard.assertCanManageJob(accessGuard.requireUser(recruiterEmail), interview.getApplication().getJob());
 
         interview.setFeedbackNotes(feedbackNotes);
         interview.setStatus(InterviewStatus.COMPLETED);

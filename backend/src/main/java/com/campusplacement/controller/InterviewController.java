@@ -52,8 +52,9 @@ public class InterviewController {
     @PreAuthorize("hasAnyRole('RECRUITER', 'ADMIN')")
     public ResponseEntity<ApiResponse<InterviewResponse>> updateFeedback(
             @PathVariable Long id,
+            @AuthenticationPrincipal UserDetails userDetails,
             @RequestParam String feedbackNotes) {
-        InterviewResponse response = interviewService.updateInterviewFeedback(id, feedbackNotes);
+        InterviewResponse response = interviewService.updateInterviewFeedback(id, userDetails.getUsername(), feedbackNotes);
         return ResponseEntity.ok(ApiResponse.success("Interview feedback recorded", response));
     }
 }
