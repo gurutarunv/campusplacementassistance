@@ -8,5 +8,5 @@ public interface InterviewService {
     InterviewResponse scheduleInterview(String recruiterEmail, InterviewScheduleRequest request);
     List<InterviewResponse> getInterviewsByStudent(String studentEmail);
     List<InterviewResponse> getInterviewsByRecruiter(String recruiterEmail);
-    InterviewResponse updateInterviewFeedback(Long interviewId, String feedbackNotes);
+    InterviewResponse updateInterviewFeedback(Long interviewId, String recruiterEmail, String feedbackNotes);
 }

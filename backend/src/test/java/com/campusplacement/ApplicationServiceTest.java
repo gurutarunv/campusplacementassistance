@@ -4,7 +4,9 @@ import com.campusplacement.dto.ApplicationRequest;
 import com.campusplacement.dto.ApplicationResponse;
 import com.campusplacement.entity.*;
 import com.campusplacement.enums.*;
+import com.campusplacement.exception.BadRequestException;
 import com.campusplacement.exception.DuplicateResourceException;
+import com.campusplacement.security.AccessGuard;
 import com.campusplacement.repository.*;
 import com.campusplacement.service.JobService;
 import com.campusplacement.service.NotificationService;
@@ -12,7 +14,6 @@ import com.campusplacement.service.impl.ApplicationServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import java.math.BigDecimal;
@@ -48,7 +49,6 @@ class ApplicationServiceTest {
     @Mock
     private NotificationService notificationService;
 
-    @InjectMocks
     private ApplicationServiceImpl applicationService;
 
     private StudentProfile student;
@@ -58,6 +58,11 @@ class ApplicationServiceTest {
 
     @BeforeEach
     void setUp() {
+        // Real AccessGuard on top of the mocked repositories
+        applicationService = new ApplicationServiceImpl(applicationRepository, historyRepository, jobRepository,
+                studentProfileRepository, userRepository, jobService, notificationService,
+                new AccessGuard(userRepository, applicationRepository));
+
         user = new User("student@campus.edu", "pass", Role.ROLE_STUDENT);
         user.setId(1L);
 
@@ -109,5 +114,41 @@ class ApplicationServiceTest {
         assertEquals("Google LLC", response.getCompanyName());
         verify(historyRepository, times(1)).save(any(ApplicationStatusHistory.class));
         verify(notificationService, times(1)).sendNotification(any(), any(), any(), any());
+    }
+
+    @Test
+    void applyForJob_DeadlinePassed_ThrowsBadRequest() {
+        job.setApplicationDeadline(LocalDate.now().minusDays(1));
+        when(studentProfileRepository.findByUserEmail("student@campus.edu")).thenReturn(Optional.of(student));
+        when(jobRepository.findById(5L)).thenReturn(Optional.of(job));
+
+        assertThrows(BadRequestException.class, () ->
+                applicationService.applyForJob("student@campus.edu", 5L, new ApplicationRequest("late"))
+        );
+        verify(applicationRepository, never()).save(any(Application.class));
+    }
+
+    @Test
+    void applyForJob_UnverifiedCompany_ThrowsBadRequest() {
+        company.setVerified(false);
+        when(studentProfileRepository.findByUserEmail("student@campus.edu")).thenReturn(Optional.of(student));
+        when(jobRepository.findById(5L)).thenReturn(Optional.of(job));
+
+        assertThrows(BadRequestException.class, () ->
+                applicationService.applyForJob("student@campus.edu", 5L, new ApplicationRequest("note"))
+        );
+        verify(applicationRepository, never()).save(any(Application.class));
+    }
+
+    @Test
+    void withdrawApplication_AlreadyRejected_ThrowsBadRequest() {
+        Application app = new Application(student, job, "note");
+        app.setId(7L);
+        app.setStatus(ApplicationStatus.REJECTED);
+        when(applicationRepository.findById(7L)).thenReturn(Optional.of(app));
+
+        assertThrows(BadRequestException.class, () ->
+                applicationService.withdrawApplication(7L, "student@campus.edu")
+        );
     }
 }

@@ -11,6 +11,7 @@ import com.campusplacement.exception.ResourceNotFoundException;
 import com.campusplacement.repository.ApplicationRepository;
 import com.campusplacement.repository.StudentProfileRepository;
 import com.campusplacement.repository.UserRepository;
+import com.campusplacement.security.AccessGuard;
 import com.campusplacement.service.FileStorageService;
 import com.campusplacement.service.StudentService;
 import org.springframework.core.io.Resource;
@@ -29,15 +30,18 @@ public class StudentServiceImpl implements StudentService {
     private final UserRepository userRepository;
     private final ApplicationRepository applicationRepository;
     private final FileStorageService fileStorageService;
+    private final AccessGuard accessGuard;
 
     public StudentServiceImpl(StudentProfileRepository studentProfileRepository,
                               UserRepository userRepository,
                               ApplicationRepository applicationRepository,
-                              FileStorageService fileStorageService) {
+                              FileStorageService fileStorageService,
+                              AccessGuard accessGuard) {
         this.studentProfileRepository = studentProfileRepository;
         this.userRepository = userRepository;
         this.applicationRepository = applicationRepository;
         this.fileStorageService = fileStorageService;
+        this.accessGuard = accessGuard;
     }
 
     @Override
@@ -50,7 +54,8 @@ public class StudentServiceImpl implements StudentService {
 
     @Override
     @Transactional(readOnly = true)
-    public StudentProfileResponse getProfileByUserId(Long userId) {
+    public StudentProfileResponse getProfileByUserId(Long userId, String viewerEmail) {
+        accessGuard.assertCanViewStudent(accessGuard.requireUser(viewerEmail), userId);
         StudentProfile profile = studentProfileRepository.findByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Student profile not found for user ID: " + userId));
         return mapToResponse(profile);
@@ -100,11 +105,8 @@ public class StudentServiceImpl implements StudentService {
         StudentProfile profile = studentProfileRepository.findByUserId(user.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Student profile not found for user: " + email));
 
-        // Delete existing file if present
-        if (profile.getResumeStorageName() != null) {
-            fileStorageService.deleteFile(profile.getResumeStorageName());
-        }
-
+        // Store the new file first, so a failed upload never leaves the student without a resume
+        String previousStorageName = profile.getResumeStorageName();
         StoredFile storedFile = fileStorageService.storePdf(file);
         profile.setResumeFileName(storedFile.getOriginalFileName());
         profile.setResumeStorageName(storedFile.getStorageFileName());
@@ -114,6 +116,11 @@ public class StudentServiceImpl implements StudentService {
         profile.setResumeUrl("/api/v1/students/resume/download");
 
         StudentProfile saved = studentProfileRepository.save(profile);
+
+        // Only now that the new resume is stored, remove the old one
+        if (previousStorageName != null && !previousStorageName.equals(storedFile.getStorageFileName())) {
+            fileStorageService.deleteFile(previousStorageName);
+        }
         return mapToResponse(saved);
     }
 
@@ -140,7 +147,8 @@ public class StudentServiceImpl implements StudentService {
 
     @Override
     @Transactional(readOnly = true)
-    public Resource getResumeResourceByUserId(Long userId) {
+    public Resource getResumeResourceByUserId(Long userId, String viewerEmail) {
+        accessGuard.assertCanViewStudent(accessGuard.requireUser(viewerEmail), userId);
         StudentProfile profile = studentProfileRepository.findByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Candidate profile not found for user ID: " + userId));
 

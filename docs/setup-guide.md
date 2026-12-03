@@ -40,13 +40,13 @@ npm run dev
 
 ## 3. Pre-configured Demo Accounts
 
-The application automatically seeds realistic demo data on startup so all role workflows can be tested immediately:
+In the **dev profile only**, Flyway loads demo data from `backend/src/main/resources/db/seed` so all role workflows can be tested immediately. The `prod` profile never loads these accounts:
 
 | Role | Email | Password | Description |
 |---|---|---|---|
-| **Student** | `student@campus.edu` | `password123` | Pre-loaded student profile with CGPA 8.8, IT stream applications |
-| **Recruiter** | `recruiter@google.com` | `password123` | Google Tech Recruiter with active job postings & applicants |
-| **Placement Admin** | `admin@campus.edu` | `password123` | University Placement Officer with full administrative oversight |
+| **Student** | `student@campus.edu` | `Student@123` | Pre-loaded student profile with CGPA 8.8, IT stream applications |
+| **Recruiter** | `recruiter@google.com` | `Recruiter@123` | Google Tech Recruiter with active job postings & applicants |
+| **Placement Admin** | `admin@campus.edu` | `Admin@123` | University Placement Officer with full administrative oversight |
 
 ---
 
@@ -65,7 +65,11 @@ DB_PORT=3306
 DB_NAME=campus_placement_db
 DB_USERNAME=root
 DB_PASSWORD=your_mysql_password
-JWT_SECRET=404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
+# Required in prod (no fallback). Generate with: openssl rand -hex 32
+JWT_SECRET=<your-own-random-secret>
+# Creates the first placement admin on an empty database (password >= 12 chars)
+ADMIN_EMAIL=placement.officer@your-college.edu
+ADMIN_PASSWORD=<strong-password>
 ```
 
 3. Start backend:

@@ -61,7 +61,7 @@ campus-placement-assistance/
 ### 🎓 1. Student Portal & Streamlined Account Onboarding
 - **Streamlined Account Creation:** Student registration focuses purely on essential credentials: **Full Name**, **Age**, **Email Address**, and **Password** (with show/hide toggle).
 - **Comprehensive Profile Setup:** Immediately after account creation, students are routed to the Academic Profile & Placement Setup section to complete their **Department / Branch**, **Graduation Year**, **CGPA**, **Technical Skills** (interactive tag input), and **Direct PDF Resume Upload**.
-- **Offline & Network Resilience:** Eliminates raw connection errors ("Failed to fetch") with automatic local session fallback if the Spring Boot backend is offline, while syncing seamlessly whenever the backend is running.
+- **Clear Network Error Handling:** If the Spring Boot backend is unreachable, sign-in and sign-up show a clear "cannot reach server" message instead of a raw "Failed to fetch". All authentication happens on the server; expired sessions are detected and the user is returned to the login page.
 - **Direct PDF Resume Upload:** Modern drag-and-drop & file picker uploader (5 MB limit). Replaces raw URLs with authentic binary files.
 - **Magic-Byte Signature Verification:** Server inspects file headers for `%PDF` magic bytes (`0x25 0x50 0x44 0x46`) to block spoofed or renamed executables.
 - **Secure File Storage & RBAC:** Unique server-side UUID storage names outside the public web root (`uploads/resumes`), with path-traversal safeguards and streaming preview (`inline`) and download (`attachment`) endpoints restricted to the student owner, recruiters, and placement administrators.
@@ -91,7 +91,9 @@ campus-placement-assistance/
 
 ## ⚡ 1-Click Demo Accounts (Evaluator Shortcuts)
 
-Normal registration and login flows collect and authenticate real user input. For evaluator convenience, clearly identified 1-click demo buttons are provided on the login page:
+Normal registration and login flows collect and authenticate real user input. For evaluator convenience, clearly identified 1-click demo buttons are provided on the login page.
+
+> These accounts exist **only in the `dev` profile** (H2 + `db/seed` demo data). Production (`prod` profile / Docker) never loads them; the first admin is created from `ADMIN_EMAIL` / `ADMIN_PASSWORD` instead.
 
 | Portal | Email | Password | Role Description |
 |---|---|---|---|
@@ -124,8 +126,12 @@ cd backend
 
 ### 3. Run with Docker Compose (MySQL 8 + Backend)
 ```bash
+cp .env.example .env
+# Edit .env: set DB_PASSWORD, MYSQL_ROOT_PASSWORD, JWT_SECRET (openssl rand -hex 32),
+# and ADMIN_EMAIL / ADMIN_PASSWORD (min 12 chars) for the first placement-admin login.
 docker compose up --build -d
 ```
+New recruiter companies start as **pending** and must be approved by a placement admin (Admin console → Companies) before they can post jobs.
 
 ---
 

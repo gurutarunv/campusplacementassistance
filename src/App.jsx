@@ -10,6 +10,7 @@ import StudentDashboard from './pages/StudentDashboard';
 import JobOpeningsPage from './pages/JobOpeningsPage';
 import RecruiterDashboard from './pages/RecruiterDashboard';
 import AdminDashboard from './pages/AdminDashboard';
+import { SESSION_EXPIRED_EVENT } from './services/api';
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState(() => {
@@ -106,6 +107,19 @@ export default function App() {
     addToast('Signed out of placement session.', 'success');
     handleNavigate('landing', true);
   };
+
+  // The API client clears the session on a 401; send the user back to the login page.
+  useEffect(() => {
+    const handleSessionExpired = () => {
+      setCurrentUser(null);
+      addToast('Your session has expired. Please sign in again.', 'error');
+      window.history.replaceState({ page: 'login' }, '', '');
+      setHistoryStack(['login']);
+      setCurrentPage('login');
+    };
+    window.addEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired);
+  }, []);
 
   const renderPage = () => {
     switch (currentPage) {

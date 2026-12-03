@@ -8,6 +8,8 @@ import com.campusplacement.entity.AuditLog;
 import com.campusplacement.service.AdminService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
@@ -38,8 +40,9 @@ public class AdminController {
     @PatchMapping("/companies/{id}/verify")
     public ResponseEntity<ApiResponse<CompanyResponse>> verifyCompany(
             @PathVariable Long id,
-            @RequestParam boolean verified) {
-        CompanyResponse response = adminService.verifyCompany(id, verified);
+            @RequestParam boolean verified,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        CompanyResponse response = adminService.verifyCompany(id, verified, userDetails.getUsername());
         return ResponseEntity.ok(ApiResponse.success("Company verification status updated", response));
     }
 

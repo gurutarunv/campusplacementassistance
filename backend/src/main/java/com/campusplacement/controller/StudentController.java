@@ -90,15 +90,19 @@ public class StudentController {
 
     @GetMapping("/{userId}")
     @PreAuthorize("hasAnyRole('RECRUITER', 'ADMIN')")
-    public ResponseEntity<ApiResponse<StudentProfileResponse>> getStudentById(@PathVariable Long userId) {
-        StudentProfileResponse profile = studentService.getProfileByUserId(userId);
+    public ResponseEntity<ApiResponse<StudentProfileResponse>> getStudentById(
+            @PathVariable Long userId,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        StudentProfileResponse profile = studentService.getProfileByUserId(userId, userDetails.getUsername());
         return ResponseEntity.ok(ApiResponse.success("Candidate profile retrieved", profile));
     }
 
     @GetMapping("/{userId}/resume/download")
     @PreAuthorize("hasAnyRole('RECRUITER', 'ADMIN')")
-    public ResponseEntity<Resource> downloadCandidateResume(@PathVariable Long userId) {
-        Resource resource = studentService.getResumeResourceByUserId(userId);
+    public ResponseEntity<Resource> downloadCandidateResume(
+            @PathVariable Long userId,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        Resource resource = studentService.getResumeResourceByUserId(userId, userDetails.getUsername());
         String originalFileName = studentService.getResumeOriginalFileNameByUserId(userId);
 
         HttpHeaders headers = new HttpHeaders();
@@ -110,8 +114,10 @@ public class StudentController {
 
     @GetMapping("/{userId}/resume/preview")
     @PreAuthorize("hasAnyRole('RECRUITER', 'ADMIN')")
-    public ResponseEntity<Resource> previewCandidateResume(@PathVariable Long userId) {
-        Resource resource = studentService.getResumeResourceByUserId(userId);
+    public ResponseEntity<Resource> previewCandidateResume(
+            @PathVariable Long userId,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        Resource resource = studentService.getResumeResourceByUserId(userId, userDetails.getUsername());
         String originalFileName = studentService.getResumeOriginalFileNameByUserId(userId);
 
         HttpHeaders headers = new HttpHeaders();

@@ -31,18 +31,6 @@ export default function LoginPage({ onNavigate, onBack, addToast, setCurrentUser
       setUsernameOrEmail('admin@campus.edu');
       setPassword('Admin@123');
     }
-    // Seed offline demo accounts in user_db for fallback mode
-    const db = JSON.parse(localStorage.getItem('user_db')) || {};
-    if (!db['student@campus.edu']) {
-      db['student@campus.edu'] = { username: 'Guru Prasad', password: 'Student@123', role: 'student', email: 'student@campus.edu' };
-    }
-    if (!db['recruiter@google.com']) {
-      db['recruiter@google.com'] = { username: 'Google LLC', password: 'Recruiter@123', role: 'company', email: 'recruiter@google.com', companyName: 'Google LLC' };
-    }
-    if (!db['admin@campus.edu']) {
-      db['admin@campus.edu'] = { username: 'Placement Officer', password: 'Admin@123', role: 'admin', email: 'admin@campus.edu' };
-    }
-    localStorage.setItem('user_db', JSON.stringify(db));
     // Seed student profile for demo student
     const profiles = JSON.parse(localStorage.getItem('student_profiles')) || {};
     if (!profiles['student@campus.edu']) {
@@ -137,51 +125,20 @@ export default function LoginPage({ onNavigate, onBack, addToast, setCurrentUser
         return;
       }
 
-      // If backend is unreachable, check local storage fallback
-      console.warn('Backend unavailable, checking client demo storage:', errMsg);
-    }
-
-    // 2. Client-side Fallback (for offline demo mode)
-    const db = JSON.parse(localStorage.getItem('user_db')) || {};
-    const localUsers = JSON.parse(localStorage.getItem('local_registered_users')) || [];
-    const inputKey = trimmedInput.toLowerCase();
-    
-    let user = db[inputKey];
-    if (!user) {
-      const foundInLocal = localUsers.find((u) => u.email === inputKey);
-      if (foundInLocal) {
-        user = {
-          username: foundInLocal.fullName,
-          password: foundInLocal.password,
-          role: foundInLocal.role,
-          email: foundInLocal.email
-        };
+      // Backend unreachable: there is no client-side login. Checking passwords in the
+      // browser (the old "offline mode") stored them in plain text in localStorage and
+      // let anyone edit localStorage to get into any dashboard.
+      setIsLoading(false);
+      if (err.isNetworkError) {
+        addToast('Cannot reach the placement server. Please make sure the backend is running and try again.', 'error');
+      } else {
+        addToast(errMsg || 'Sign in failed. Please try again.', 'error');
       }
-    }
-
-    if (!user) {
-      setIsLoading(false);
-      addToast('Account not found. Please click "Create an Account" or check your credentials.', 'error');
       return;
     }
 
-    if (user.password !== password) {
-      setIsLoading(false);
-      addToast('Incorrect password. Please try again.', 'error');
-      return;
-    }
-
-    const sessionUser = {
-      username: user.username,
-      role: user.role,
-      email: user.email
-    };
-    localStorage.setItem('current_user', JSON.stringify(sessionUser));
-    if (setCurrentUser) setCurrentUser(sessionUser);
-
-    addToast(`Signed in as ${user.username}!`, 'success');
     setIsLoading(false);
-    redirectToDashboard(user.role, trimmedInput);
+    addToast('Unexpected response from the server. Please try again.', 'error');
   };
 
   const redirectToDashboard = (targetRole, inputEmail) => {

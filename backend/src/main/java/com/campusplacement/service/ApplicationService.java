@@ -11,5 +11,5 @@ public interface ApplicationService {
     ApplicationResponse withdrawApplication(Long applicationId, String studentEmail);
     List<ApplicationResponse> getApplicationsByJob(Long jobId, String recruiterEmail);
     List<ApplicationResponse> getApplicationsByRecruiter(String recruiterEmail);
-    ApplicationResponse getApplicationById(Long id);
+    ApplicationResponse getApplicationById(Long id, String requesterEmail);
 }
