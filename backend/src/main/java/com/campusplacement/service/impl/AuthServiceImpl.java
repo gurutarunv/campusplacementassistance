@@ -60,8 +60,9 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional(readOnly = true)
     public AuthResponse login(AuthRequest request) {
+        String normalizedEmail = request.getEmail() != null ? request.getEmail().trim().toLowerCase() : "";
         Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword())
+                new UsernamePasswordAuthenticationToken(normalizedEmail, request.getPassword())
         );
 
         SecurityContextHolder.getContext().setAuthentication(authentication);
@@ -92,15 +93,16 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public AuthResponse registerStudentWithResume(RegisterStudentRequest request, MultipartFile resumeFile) {
-        if (userRepository.existsByEmail(request.getEmail())) {
-            throw new DuplicateResourceException("An account with email " + request.getEmail() + " already exists.");
+        String normalizedEmail = request.getEmail() != null ? request.getEmail().trim().toLowerCase() : "";
+        if (userRepository.existsByEmail(normalizedEmail)) {
+            throw new DuplicateResourceException("An account with email " + normalizedEmail + " already exists.");
         }
         if (request.getPhone() != null && !request.getPhone().isBlank() && studentProfileRepository.existsByPhone(request.getPhone())) {
             throw new DuplicateResourceException("An account with mobile number " + request.getPhone() + " already exists.");
         }
 
         User user = new User(
-                request.getEmail(),
+                normalizedEmail,
                 passwordEncoder.encode(request.getPassword()),
                 Role.ROLE_STUDENT
         );
@@ -135,21 +137,22 @@ public class AuthServiceImpl implements AuthService {
 
         studentProfileRepository.save(profile);
 
-        return login(new AuthRequest(request.getEmail(), request.getPassword()));
+        return login(new AuthRequest(normalizedEmail, request.getPassword()));
     }
 
     @Override
     @Transactional
     public AuthResponse registerCompany(RegisterCompanyRequest request) {
-        if (userRepository.existsByEmail(request.getEmail())) {
-            throw new DuplicateResourceException("An account with email " + request.getEmail() + " already exists.");
+        String normalizedEmail = request.getEmail() != null ? request.getEmail().trim().toLowerCase() : "";
+        if (userRepository.existsByEmail(normalizedEmail)) {
+            throw new DuplicateResourceException("An account with email " + normalizedEmail + " already exists.");
         }
         if (companyRepository.existsByCompanyName(request.getCompanyName())) {
             throw new DuplicateResourceException("Company name " + request.getCompanyName() + " is already registered.");
         }
 
         User user = new User(
-                request.getEmail(),
+                normalizedEmail,
                 passwordEncoder.encode(request.getPassword()),
                 Role.ROLE_RECRUITER
         );
@@ -166,7 +169,7 @@ public class AuthServiceImpl implements AuthService {
         );
         companyRepository.save(company);
 
-        return login(new AuthRequest(request.getEmail(), request.getPassword()));
+        return login(new AuthRequest(normalizedEmail, request.getPassword()));
     }
 
     @Override

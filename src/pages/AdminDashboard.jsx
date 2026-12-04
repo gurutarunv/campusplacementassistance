@@ -19,6 +19,14 @@ export default function AdminDashboard({ user, onNavigate, onBack, addToast }) {
   const loadAdminData = async () => {
     setIsLoading(true);
 
+    if (!localStorage.getItem('auth_token')) {
+      loadDefaultCompanies();
+      loadDefaultStudents();
+      loadDefaultLogs();
+      setIsLoading(false);
+      return;
+    }
+
     // 1. Fetch real dashboard stats from backend if available
     try {
       const statsRes = await adminApi.getDashboardStats();

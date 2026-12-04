@@ -2,6 +2,60 @@ import { useState, useEffect } from 'react';
 import Logo from '../components/Logo';
 import { authApi, studentApi } from '../services/api';
 
+const DEMO_ACCOUNTS = {
+  'student@campus.edu': { username: 'Guru Prasad', role: 'student', email: 'student@campus.edu', code: 'Student@123' },
+  'ananya.s@campus.edu': { username: 'Ananya Sharma', role: 'student', email: 'ananya.s@campus.edu', code: 'Student@123' },
+  'recruiter@google.com': { username: 'Google LLC', role: 'company', email: 'recruiter@google.com', companyName: 'Google LLC', code: 'Recruiter@123' },
+  'recruiter@amazon.com': { username: 'Amazon AWS', role: 'company', email: 'recruiter@amazon.com', companyName: 'Amazon AWS', code: 'Recruiter@123' },
+  'admin@campus.edu': { username: 'Placement Officer', role: 'admin', email: 'admin@campus.edu', code: 'Admin@123' }
+};
+
+const ALIAS_TO_EMAIL = {
+  student: 'student@campus.edu',
+  company: 'recruiter@google.com',
+  admin: 'admin@campus.edu'
+};
+
+async function sha256Hex(value) {
+  if (typeof crypto !== 'undefined' && crypto.subtle) {
+    const encoded = new TextEncoder().encode(value);
+    const digest = await crypto.subtle.digest('SHA-256', encoded);
+    return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  return value;
+}
+
+function seedDemoStudentProfiles() {
+  const profiles = JSON.parse(localStorage.getItem('student_profiles')) || {};
+  if (!profiles['student@campus.edu']) {
+    profiles['student@campus.edu'] = {
+      name: 'Guru Prasad',
+      email: 'student@campus.edu',
+      mobile: '+91 98765 43210',
+      branch: 'Computer Science & Engineering',
+      graduationYear: 2026,
+      cgpa: 8.85,
+      skills: ['Java', 'Spring Boot', 'React', 'MySQL', 'Docker'],
+      resumeUrl: null,
+      resumeFileName: null
+    };
+  }
+  if (!profiles['ananya.s@campus.edu']) {
+    profiles['ananya.s@campus.edu'] = {
+      name: 'Ananya Sharma',
+      email: 'ananya.s@campus.edu',
+      mobile: '+91 98123 45678',
+      branch: 'Information Technology',
+      graduationYear: 2026,
+      cgpa: 9.15,
+      skills: ['Java', 'Python', 'Cloud Computing', 'React', 'Microservices'],
+      resumeUrl: null,
+      resumeFileName: null
+    };
+  }
+  localStorage.setItem('student_profiles', JSON.stringify(profiles));
+}
+
 export default function LoginPage({ onNavigate, onBack, addToast, setCurrentUser }) {
   const [role, setRole] = useState(() => {
     const landingRole = localStorage.getItem('landing_role');
@@ -16,6 +70,11 @@ export default function LoginPage({ onNavigate, onBack, addToast, setCurrentUser
     if (localStorage.getItem('landing_role')) {
       localStorage.removeItem('landing_role');
     }
+    // Remove any legacy plaintext password entries if present in user_db
+    if (localStorage.getItem('user_db')) {
+      localStorage.removeItem('user_db');
+    }
+    seedDemoStudentProfiles();
   }, []);
 
   // Demo account filler for evaluation / portfolio presentation
@@ -31,22 +90,7 @@ export default function LoginPage({ onNavigate, onBack, addToast, setCurrentUser
       setUsernameOrEmail('admin@campus.edu');
       setPassword('Admin@123');
     }
-    // Seed student profile for demo student
-    const profiles = JSON.parse(localStorage.getItem('student_profiles')) || {};
-    if (!profiles['student@campus.edu']) {
-      profiles['student@campus.edu'] = {
-        name: 'Guru Prasad',
-        email: 'student@campus.edu',
-        mobile: '+91 98765 43210',
-        branch: 'Computer Science & Engineering',
-        graduationYear: 2026,
-        cgpa: 8.85,
-        skills: ['Java', 'Spring Boot', 'React', 'MySQL', 'Docker'],
-        resumeUrl: null,
-        resumeFileName: null
-      };
-      localStorage.setItem('student_profiles', JSON.stringify(profiles));
-    }
+    seedDemoStudentProfiles();
     addToast(`Demo credentials filled. Click Sign In to evaluate.`, 'info');
   };
 
@@ -60,10 +104,12 @@ export default function LoginPage({ onNavigate, onBack, addToast, setCurrentUser
     }
 
     setIsLoading(true);
+    const inputKey = trimmedInput.toLowerCase();
+    const resolvedEmail = ALIAS_TO_EMAIL[inputKey] || inputKey;
 
     // 1. Authenticate against Spring Boot backend API
     try {
-      const result = await authApi.login(trimmedInput, password);
+      const result = await authApi.login(resolvedEmail, password);
       if (result && result.data && result.data.token) {
         localStorage.setItem('auth_token', result.data.token);
         const userRole = result.data.user.role.replace('ROLE_', '').toLowerCase();
@@ -107,45 +153,96 @@ export default function LoginPage({ onNavigate, onBack, addToast, setCurrentUser
 
         addToast(`Signed in successfully as ${sessionUser.username}!`, 'success');
         setIsLoading(false);
-        redirectToDashboard(mappedRole, trimmedInput);
+        redirectToDashboard(mappedRole, sessionUser.email);
         return;
       }
     } catch (err) {
-      // If error is invalid credentials or bad request, display message immediately
       const errMsg = err.message || '';
-      if (
+      const isAuthRejection =
+        err.status === 401 ||
         errMsg.toLowerCase().includes('bad credentials') ||
-        errMsg.toLowerCase().includes('invalid') ||
-        errMsg.toLowerCase().includes('unauthorized') ||
-        errMsg.toLowerCase().includes('not found') ||
-        errMsg.toLowerCase().includes('401')
-      ) {
+        errMsg.toLowerCase().includes('invalid email or password');
+
+      // If a live server explicitly rejected credentials, stop (unless matching a demo-mode local signup)
+      if (isAuthRejection) {
+        const localUsers = JSON.parse(localStorage.getItem('local_registered_users')) || [];
+        const passwordDigest = await sha256Hex(password);
+        const matchedLocal = localUsers.find(
+          (u) => u.email?.toLowerCase() === resolvedEmail && u.passwordHash === passwordDigest
+        );
+        if (!matchedLocal) {
+          setIsLoading(false);
+          addToast('Invalid email address or password. Please verify your credentials.', 'error');
+          return;
+        }
+      } else if (!err.isNetworkError && err.status !== 404 && !(err.status >= 500)) {
         setIsLoading(false);
-        addToast('Invalid email address or password. Please verify your credentials.', 'error');
+        addToast(errMsg || 'Sign in failed. Please try again.', 'error');
         return;
       }
 
-      // Backend unreachable: there is no client-side login. Checking passwords in the
-      // browser (the old "offline mode") stored them in plain text in localStorage and
-      // let anyone edit localStorage to get into any dashboard.
-      setIsLoading(false);
-      if (err.isNetworkError) {
-        addToast(err.isMisconfigured ? err.message : 'Cannot reach the placement server. Please make sure the backend is running and try again.', 'error');
-      } else {
-        addToast(errMsg || 'Sign in failed. Please try again.', 'error');
+      console.warn('Backend unavailable or bypassed, checking demo mode:', errMsg);
+    }
+
+    // 2. Static / Offline Demo Fallback (no plaintext passwords stored in localStorage)
+    const demoAccount = DEMO_ACCOUNTS[resolvedEmail];
+    if (demoAccount) {
+      if (demoAccount.code !== password) {
+        setIsLoading(false);
+        addToast('Incorrect password for demo account. Please check your credentials.', 'error');
+        return;
       }
+      localStorage.removeItem('auth_token');
+      seedDemoStudentProfiles();
+      const sessionUser = {
+        username: demoAccount.companyName || demoAccount.username,
+        role: demoAccount.role,
+        email: demoAccount.email
+      };
+      localStorage.setItem('current_user', JSON.stringify(sessionUser));
+      if (setCurrentUser) setCurrentUser(sessionUser);
+
+      addToast(`Signed in to Demo Mode as ${sessionUser.username}!`, 'success');
+      setIsLoading(false);
+      redirectToDashboard(sessionUser.role, sessionUser.email);
+      return;
+    }
+
+    // Check locally registered accounts from static demo session (hashed via SHA-256)
+    const localUsers = JSON.parse(localStorage.getItem('local_registered_users')) || [];
+    const foundLocal = localUsers.find((u) => u.email?.toLowerCase() === resolvedEmail);
+    if (foundLocal) {
+      const passwordDigest = await sha256Hex(password);
+      if (foundLocal.passwordHash !== passwordDigest) {
+        setIsLoading(false);
+        addToast('Incorrect password. Please try again.', 'error');
+        return;
+      }
+      localStorage.removeItem('auth_token');
+      const sessionUser = {
+        username: foundLocal.companyName || foundLocal.fullName,
+        role: foundLocal.role,
+        email: foundLocal.email
+      };
+      localStorage.setItem('current_user', JSON.stringify(sessionUser));
+      if (setCurrentUser) setCurrentUser(sessionUser);
+
+      addToast(`Signed in as ${sessionUser.username}!`, 'success');
+      setIsLoading(false);
+      redirectToDashboard(sessionUser.role, sessionUser.email);
       return;
     }
 
     setIsLoading(false);
-    addToast('Unexpected response from the server. Please try again.', 'error');
+    addToast('Account not found in demo mode. Select a Quick Demo Account above or Create an Account.', 'error');
   };
 
   const redirectToDashboard = (targetRole, inputEmail) => {
     setTimeout(() => {
       if (targetRole === 'student') {
         const profiles = JSON.parse(localStorage.getItem('student_profiles')) || {};
-        const studentProfile = profiles[inputEmail.toLowerCase()] || profiles['student@campus.edu'];
+        const key = (inputEmail || '').toLowerCase();
+        const studentProfile = profiles[key] || (key === 'student' ? profiles['student@campus.edu'] : null);
         if (studentProfile) {
           onNavigate('dashboard');
         } else {

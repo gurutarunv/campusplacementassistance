@@ -140,4 +140,27 @@ class AuthenticationIntegrationTest {
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.totalStudents").isNumber());
     }
+
+    @Test
+    void testRecruiterDemoLoginAndCompanyMeEndpoint() throws Exception {
+        String recruiterLogin = "{\"email\":\"Recruiter@Google.com\",\"password\":\"Recruiter@123\"}";
+        MvcResult result = mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(recruiterLogin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.token").isNotEmpty())
+                .andExpect(jsonPath("$.data.user.role").value("ROLE_RECRUITER"))
+                .andReturn();
+
+        JsonNode responseJson = objectMapper.readTree(result.getResponse().getContentAsString());
+        String recruiterToken = responseJson.path("data").path("token").asText();
+        assertNotNull(recruiterToken);
+
+        mockMvc.perform(get("/api/v1/companies/me")
+                        .header("Authorization", "Bearer " + recruiterToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.companyName").value("Google LLC"));
+    }
 }

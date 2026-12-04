@@ -15,15 +15,46 @@ export default function JobOpeningsPage({ user, streamType, onNavigate, onBack, 
     if (user) {
       const usernameKey = (user.username || '').toLowerCase();
       const emailKey = (user.email || '').toLowerCase();
+      const hasToken = Boolean(localStorage.getItem('auth_token'));
 
-      // Attempt live profile from Spring Boot backend
-      try {
-        const profileRes = await studentApi.getProfile();
-        if (profileRes?.data) {
-          setStudentProfile(profileRes.data);
+      if (hasToken) {
+        // Attempt live profile from Spring Boot backend
+        try {
+          const profileRes = await studentApi.getProfile();
+          if (profileRes?.data) {
+            setStudentProfile(profileRes.data);
+          }
+        } catch {
+          // Fallback to localStorage profile
+          const profiles = JSON.parse(localStorage.getItem('student_profiles')) || {};
+          const profile = profiles[emailKey] || profiles[usernameKey] || {
+            name: user.username,
+            cgpa: 8.5,
+            branch: 'Computer Science'
+          };
+          setStudentProfile(profile);
         }
-      } catch {
-        // Fallback to localStorage profile
+
+        // Attempt live student applications
+        try {
+          const appsRes = await studentApi.getMyApplications();
+          if (appsRes?.data && appsRes.data.length > 0) {
+            const mappedApps = appsRes.data.map(app => ({
+              id: app.id,
+              jobId: app.jobId,
+              company: app.companyName,
+              job: app.jobTitle,
+              stream: app.stream,
+              status: app.status
+            }));
+            setStudentApps(mappedApps);
+          } else {
+            loadLocalApplications(usernameKey, emailKey);
+          }
+        } catch {
+          loadLocalApplications(usernameKey, emailKey);
+        }
+      } else {
         const profiles = JSON.parse(localStorage.getItem('student_profiles')) || {};
         const profile = profiles[emailKey] || profiles[usernameKey] || {
           name: user.username,
@@ -31,25 +62,6 @@ export default function JobOpeningsPage({ user, streamType, onNavigate, onBack, 
           branch: 'Computer Science'
         };
         setStudentProfile(profile);
-      }
-
-      // Attempt live student applications
-      try {
-        const appsRes = await studentApi.getMyApplications();
-        if (appsRes?.data && appsRes.data.length > 0) {
-          const mappedApps = appsRes.data.map(app => ({
-            id: app.id,
-            jobId: app.jobId,
-            company: app.companyName,
-            job: app.jobTitle,
-            stream: app.stream,
-            status: app.status
-          }));
-          setStudentApps(mappedApps);
-        } else {
-          loadLocalApplications(usernameKey, emailKey);
-        }
-      } catch {
         loadLocalApplications(usernameKey, emailKey);
       }
     }

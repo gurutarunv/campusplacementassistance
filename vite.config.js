@@ -15,5 +15,14 @@ export default defineConfig({
     watch: {
       ignored: ['**/public/**']
     }
+  },
+  preview: {
+    proxy: {
+      '/api': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+        secure: false
+      }
+    }
   }
 })

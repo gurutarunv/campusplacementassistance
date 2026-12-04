@@ -38,31 +38,36 @@ export default function RecruiterDashboard({ user, onNavigate, onBack, addToast 
 
   // Resolve company name from multiple sources
   const resolveCompanyName = async () => {
-    // 1. Try backend auth/me for fullName (which resolves to companyName for recruiters)
-    try {
-      const meRes = await authApi.getMe();
-      if (meRes?.data?.fullName) {
-        setRecruiterCompanyName(meRes.data.fullName);
-        return meRes.data.fullName;
+    if (localStorage.getItem('auth_token')) {
+      // 1. Try backend /companies/me first
+      try {
+        const compRes = await companyApi.getMyCompany();
+        if (compRes?.data?.companyName) {
+          setRecruiterCompanyName(compRes.data.companyName);
+          return compRes.data.companyName;
+        }
+      } catch {
+        // fallback below
       }
-    } catch {
-      // backend offline
+      // 2. Try backend auth/me for fullName (which resolves to companyName for recruiters)
+      try {
+        const meRes = await authApi.getMe();
+        if (meRes?.data?.fullName) {
+          setRecruiterCompanyName(meRes.data.fullName);
+          return meRes.data.fullName;
+        }
+      } catch {
+        // backend offline
+      }
     }
-    // 2. Try from current_user in localStorage (username = companyName for recruiters)
+    // 3. Try from current_user in localStorage (username = companyName for recruiters)
     const storedUser = JSON.parse(localStorage.getItem('current_user')) || {};
     if (storedUser.username && storedUser.username !== storedUser.email) {
       setRecruiterCompanyName(storedUser.username);
       return storedUser.username;
     }
-    // 3. Try user_db for offline demo
-    const db = JSON.parse(localStorage.getItem('user_db')) || {};
-    const email = (storedUser.email || '').toLowerCase();
-    const dbUser = db[email];
-    if (dbUser?.companyName) {
-      setRecruiterCompanyName(dbUser.companyName);
-      return dbUser.companyName;
-    }
     // 4. Fallback: derive from email domain
+    const email = (storedUser.email || '').toLowerCase();
     if (email.includes('@google.com')) { setRecruiterCompanyName('Google LLC'); return 'Google LLC'; }
     if (email.includes('@amazon.com')) { setRecruiterCompanyName('Amazon AWS'); return 'Amazon AWS'; }
     const fallback = email.split('@')[1]?.split('.')[0] || 'Your Company';
@@ -79,49 +84,56 @@ export default function RecruiterDashboard({ user, onNavigate, onBack, addToast 
     // Resolve company name
     await resolveCompanyName();
 
-    // Company verification status (new companies must be approved by the placement office)
-    try {
-      const companyRes = await companyApi.getMyCompany();
-      setCompanyVerified(Boolean(companyRes?.data?.verified));
-    } catch {
-      setCompanyVerified(null);
-    }
-
+    const hasToken = Boolean(localStorage.getItem('auth_token'));
     let fetchedFromBackend = false;
 
-    // 1. Attempt fetching recruiter pipeline from Spring Boot backend
-    try {
-      const pipelineRes = await applicationsApi.getRecruiterPipeline();
-      if (pipelineRes?.data && pipelineRes.data.length > 0) {
-        const mappedApps = pipelineRes.data.map((app) => ({
-          id: app.id,
-          studentUsername: app.studentName,
-          studentEmail: app.studentEmail,
-          studentName: app.studentName,
-          studentPhone: app.studentPhone || '',
-          studentBranch: app.studentBranch || 'Engineering',
-          studentCgpa: app.studentCgpa || 'N/A',
-          studentUserId: app.studentUserId,
-          company: app.companyName,
-          job: app.jobTitle,
-          stream: app.stream === 'NON_IT' ? 'NON-IT' : 'IT',
-          date: app.appliedAt ? app.appliedAt.split('T')[0] : 'Recent',
-          status: app.status.replace(/_/g, ' ')
-        }));
-        setApplications(mappedApps);
-        fetchedFromBackend = true;
+    if (hasToken) {
+      // Company verification status (new companies must be approved by the placement office)
+      try {
+        const companyRes = await companyApi.getMyCompany();
+        setCompanyVerified(Boolean(companyRes?.data?.verified));
+      } catch {
+        setCompanyVerified(null);
       }
-    } catch {
-      // Backend not running or token expired
-    }
 
-    // 2. Attempt fetching posted jobs from backend
-    try {
-      const jobsRes = await jobsApi.getMyPostedJobs();
-      if (jobsRes?.data && jobsRes.data.length > 0) {
-        setPostedJobs(jobsRes.data);
+      // 1. Attempt fetching recruiter pipeline from Spring Boot backend
+      try {
+        const pipelineRes = await applicationsApi.getRecruiterPipeline();
+        if (Array.isArray(pipelineRes?.data)) {
+          const mappedApps = pipelineRes.data.map((app) => ({
+            id: app.id,
+            studentUsername: app.studentName,
+            studentEmail: app.studentEmail,
+            studentName: app.studentName,
+            studentPhone: app.studentPhone || '',
+            studentBranch: app.studentBranch || 'Engineering',
+            studentCgpa: app.studentCgpa || 'N/A',
+            studentUserId: app.studentUserId,
+            company: app.companyName,
+            job: app.jobTitle,
+            stream: app.stream === 'NON_IT' ? 'NON-IT' : 'IT',
+            date: app.appliedAt ? app.appliedAt.split('T')[0] : 'Recent',
+            status: app.status.replace(/_/g, ' ')
+          }));
+          setApplications(mappedApps);
+          fetchedFromBackend = true;
+        }
+      } catch {
+        // Backend not running or token expired
       }
-    } catch {
+
+      // 2. Attempt fetching posted jobs from backend
+      try {
+        const jobsRes = await jobsApi.getMyPostedJobs();
+        if (Array.isArray(jobsRes?.data)) {
+          setPostedJobs(jobsRes.data);
+        }
+      } catch {
+        const allPostedJobs = JSON.parse(localStorage.getItem('posted_jobs')) || [];
+        setPostedJobs(allPostedJobs);
+      }
+    } else {
+      setCompanyVerified(null);
       const allPostedJobs = JSON.parse(localStorage.getItem('posted_jobs')) || [];
       setPostedJobs(allPostedJobs);
     }

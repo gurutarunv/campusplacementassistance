@@ -2,6 +2,15 @@ import { useState } from 'react';
 import Logo from '../components/Logo';
 import { authApi } from '../services/api';
 
+async function sha256Hex(value) {
+  if (typeof crypto !== 'undefined' && crypto.subtle) {
+    const encoded = new TextEncoder().encode(value);
+    const digest = await crypto.subtle.digest('SHA-256', encoded);
+    return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  return value;
+}
+
 export default function SignupPage({ onNavigate, onBack, addToast, setCurrentUser }) {
   const [role, setRole] = useState('student');
 
@@ -118,11 +127,55 @@ export default function SignupPage({ onNavigate, onBack, addToast, setCurrentUse
       } catch (err) {
         console.warn('[Signup] Backend registration notice:', err);
 
-        // No fake "offline" accounts: they stored the password in plain text in localStorage
-        // and created a session the backend would never accept.
-        if (err.isNetworkError) {
+        const isBackendUnavailable =
+          err.isNetworkError ||
+          err.status === 404 ||
+          (err.status && err.status >= 500);
+
+        if (isBackendUnavailable) {
+          const normalizedEmail = email.trim().toLowerCase();
+          const localId = Date.now();
+          localStorage.removeItem('auth_token');
+
+          const sessionUser = {
+            id: localId,
+            username: fullName.trim(),
+            email: normalizedEmail,
+            role: 'student',
+            age: parseInt(age, 10)
+          };
+          localStorage.setItem('current_user', JSON.stringify(sessionUser));
+          if (setCurrentUser) setCurrentUser(sessionUser);
+
+          const profiles = JSON.parse(localStorage.getItem('student_profiles')) || {};
+          profiles[normalizedEmail] = {
+            name: fullName.trim(),
+            age: parseInt(age, 10),
+            email: normalizedEmail,
+            mobile: '',
+            branch: '',
+            graduationYear: '',
+            cgpa: '',
+            skills: [],
+            resumeUrl: null
+          };
+          localStorage.setItem('student_profiles', JSON.stringify(profiles));
+
+          const passwordHash = await sha256Hex(password);
+          const localUsers = JSON.parse(localStorage.getItem('local_registered_users')) || [];
+          const filteredLocal = localUsers.filter((u) => u.email?.toLowerCase() !== normalizedEmail);
+          filteredLocal.push({
+            email: normalizedEmail,
+            passwordHash,
+            fullName: fullName.trim(),
+            age: parseInt(age, 10),
+            role: 'student'
+          });
+          localStorage.setItem('local_registered_users', JSON.stringify(filteredLocal));
+
           setIsLoading(false);
-          addToast(err.isMisconfigured ? err.message : 'Cannot reach the placement server. Please make sure the backend is running and try again.', 'error');
+          addToast('Account created in demo mode! Proceeding to complete your profile & resume.', 'success');
+          setTimeout(() => onNavigate('onboarding'), 600);
           return;
         }
 
@@ -162,9 +215,41 @@ export default function SignupPage({ onNavigate, onBack, addToast, setCurrentUse
         }
       } catch (err) {
         console.warn('[Signup] Recruiter registration notice:', err);
-        if (err.isNetworkError) {
+        const isBackendUnavailable =
+          err.isNetworkError ||
+          err.status === 404 ||
+          (err.status && err.status >= 500);
+
+        if (isBackendUnavailable) {
+          const normalizedEmail = email.trim().toLowerCase();
+          const trimmedCompany = companyName.trim();
+          const localId = Date.now();
+          localStorage.removeItem('auth_token');
+
+          const sessionUser = {
+            id: localId,
+            username: trimmedCompany,
+            email: normalizedEmail,
+            role: 'company'
+          };
+          localStorage.setItem('current_user', JSON.stringify(sessionUser));
+          if (setCurrentUser) setCurrentUser(sessionUser);
+
+          const passwordHash = await sha256Hex(password);
+          const localUsers = JSON.parse(localStorage.getItem('local_registered_users')) || [];
+          const filteredLocal = localUsers.filter((u) => u.email?.toLowerCase() !== normalizedEmail);
+          filteredLocal.push({
+            email: normalizedEmail,
+            passwordHash,
+            fullName: trimmedCompany,
+            companyName: trimmedCompany,
+            role: 'company'
+          });
+          localStorage.setItem('local_registered_users', JSON.stringify(filteredLocal));
+
           setIsLoading(false);
-          addToast(err.isMisconfigured ? err.message : 'Cannot reach the placement server. Please make sure the backend is running and try again.', 'error');
+          addToast('Recruiter account created in demo mode! Redirecting...', 'success');
+          setTimeout(() => onNavigate('recruiter-dashboard'), 600);
           return;
         }
 

@@ -14,59 +14,61 @@ export default function StudentDashboard({ user, onNavigate, onBack, addToast })
     const emailKey = (user.email || '').toLowerCase();
 
     // 1. Try loading real student profile and applications from Spring Boot Backend API
-    try {
-      const [profileRes, appsRes, interviewsRes] = await Promise.allSettled([
-        studentApi.getProfile(),
-        studentApi.getMyApplications(),
-        interviewsApi.getMySchedule()
-      ]);
+    if (localStorage.getItem('auth_token')) {
+      try {
+        const [profileRes, appsRes, interviewsRes] = await Promise.allSettled([
+          studentApi.getProfile(),
+          studentApi.getMyApplications(),
+          interviewsApi.getMySchedule()
+        ]);
 
-      if (profileRes.status === 'fulfilled' && profileRes.value?.data) {
-        const p = profileRes.value.data;
-        const mappedSkills = p.skillsJson ? p.skillsJson.split(',').map(s => s.trim()).filter(Boolean) : [];
-        setProfile({
-          name: p.fullName || user.username,
-          email: p.email || user.email,
-          mobile: p.phone || 'Not Provided',
-          gender: p.gender,
-          cgpa: p.cgpa != null ? p.cgpa : 'N/A',
-          branch: p.branch || 'Not Specified',
-          graduationYear: p.graduationYear || 'N/A',
-          skills: mappedSkills,
-          resumeFileName: p.resumeFileName,
-          resumeFileSize: p.resumeFileSize,
-          resumeUrl: p.resumeUrl
-        });
-      }
+        if (profileRes.status === 'fulfilled' && profileRes.value?.data) {
+          const p = profileRes.value.data;
+          const mappedSkills = p.skillsJson ? p.skillsJson.split(',').map(s => s.trim()).filter(Boolean) : [];
+          setProfile({
+            name: p.fullName || user.username,
+            email: p.email || user.email,
+            mobile: p.phone || 'Not Provided',
+            gender: p.gender,
+            cgpa: p.cgpa != null ? p.cgpa : 'N/A',
+            branch: p.branch || 'Not Specified',
+            graduationYear: p.graduationYear || 'N/A',
+            skills: mappedSkills,
+            resumeFileName: p.resumeFileName,
+            resumeFileSize: p.resumeFileSize,
+            resumeUrl: p.resumeUrl
+          });
+        }
 
-      if (appsRes.status === 'fulfilled' && appsRes.value?.data) {
-        setApplications(appsRes.value.data.map(a => ({
-          id: a.id,
-          company: a.companyName,
-          job: a.jobTitle,
-          stream: a.stream,
-          date: a.appliedAt ? a.appliedAt.split('T')[0] : 'Recent',
-          status: a.status
-        })));
-      }
+        if (appsRes.status === 'fulfilled' && appsRes.value?.data) {
+          setApplications(appsRes.value.data.map(a => ({
+            id: a.id,
+            company: a.companyName,
+            job: a.jobTitle,
+            stream: a.stream,
+            date: a.appliedAt ? a.appliedAt.split('T')[0] : 'Recent',
+            status: a.status
+          })));
+        }
 
-      if (interviewsRes.status === 'fulfilled' && interviewsRes.value?.data) {
-        setInterviews(interviewsRes.value.data.map(i => ({
-          id: i.id,
-          company: i.companyName,
-          round: i.interviewType ? i.interviewType.replace('_', ' ') : 'Technical Round',
-          time: i.interviewDate ? i.interviewDate.replace('T', ' ') : 'Upcoming',
-          mode: i.locationOrLink.includes('http') ? 'Online Meet' : i.locationOrLink,
-          link: i.locationOrLink
-        })));
-      }
+        if (interviewsRes.status === 'fulfilled' && interviewsRes.value?.data) {
+          setInterviews(interviewsRes.value.data.map(i => ({
+            id: i.id,
+            company: i.companyName,
+            round: i.interviewType ? i.interviewType.replace('_', ' ') : 'Technical Round',
+            time: i.interviewDate ? i.interviewDate.replace('T', ' ') : 'Upcoming',
+            mode: i.locationOrLink.includes('http') ? 'Online Meet' : i.locationOrLink,
+            link: i.locationOrLink
+          })));
+        }
 
-      if (profileRes.status === 'fulfilled') {
-        setIsLoading(false);
-        return;
+        if (profileRes.status === 'fulfilled') {
+          setIsLoading(false);
+          return;
+        }
+      } catch (err) {
+        console.warn('Backend unavailable or session expired:', err.message);
       }
-    } catch (err) {
-      console.warn('Backend unavailable or session expired:', err.message);
     }
 
     // 2. Fallback to localStorage for cached session data

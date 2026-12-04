@@ -98,7 +98,7 @@ app:
     secret: ${JWT_SECRET:dev-only-insecure-jwt-secret-change-me-0123456789abcdef}
     expiration-ms: 86400000 # 24 Hours
   cors:
-    allowed-origins: "http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173"
+    allowed-origins: "http://localhost:*,http://127.0.0.1:*"
   storage:
     upload-dir: ${UPLOAD_DIR:uploads/resumes}
     max-file-size-bytes: 5242880 # 5 MB

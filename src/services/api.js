@@ -11,6 +11,12 @@ export const SESSION_EXPIRED_EVENT = 'auth:session-expired';
 async function request(endpoint, options = {}) {
   const token = localStorage.getItem('auth_token');
   const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
+  const pointsAtLocalhost = typeof window !== 'undefined' && /\/\/(localhost|127\.0\.0\.1)[:/]/.test(API_BASE_URL);
+  const runningLocally = typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname);
+  const defaultTimeout = import.meta.env.VITE_API_BASE_URL
+    ? 45000 // allow cloud free-tier cold starts (e.g. Render)
+    : (pointsAtLocalhost && !runningLocally ? 2500 : 10000);
+  const timeoutMs = options.timeoutMs ?? defaultTimeout;
 
   const headers = {
     ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
@@ -18,15 +24,20 @@ async function request(endpoint, options = {}) {
     ...(options.headers || {})
   };
 
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timeoutId = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+
   const config = {
     ...options,
-    headers
+    headers,
+    ...(controller && !options.signal ? { signal: controller.signal } : {})
   };
 
   const url = `${API_BASE_URL}${endpoint}`;
 
   try {
     const response = await fetch(url, config);
+    if (timeoutId) clearTimeout(timeoutId);
     const contentType = response.headers.get('content-type') || '';
     
     if (!response.ok) {
@@ -46,21 +57,40 @@ async function request(endpoint, options = {}) {
         errorMsg = errorData?.message || errorData?.error || errorMsg;
       } else {
         const textData = await response.text();
-        if (textData) errorMsg = textData;
+        if (textData && !textData.trim().startsWith('<')) {
+          errorMsg = textData;
+        }
       }
-      throw new Error(errorMsg);
+      const httpErr = new Error(errorMsg);
+      httpErr.status = response.status;
+      throw httpErr;
     }
 
     if (contentType.includes('application/json')) {
       return await response.json();
     }
+    if (contentType.includes('text/html')) {
+      const htmlErr = new Error(`Backend API unavailable at ${API_BASE_URL}.`);
+      htmlErr.isNetworkError = true;
+      htmlErr.isMisconfigured = pointsAtLocalhost && !runningLocally;
+      throw htmlErr;
+    }
     return response;
   } catch (error) {
+    if (timeoutId) clearTimeout(timeoutId);
+    if (error.name === 'AbortError') {
+      const timeoutErr = new Error(pointsAtLocalhost && !runningLocally
+        ? 'This site is not connected to a backend server yet (VITE_API_BASE_URL is not set for this deployment).'
+        : `Request to backend server at ${API_BASE_URL} timed out.`);
+      timeoutErr.isMisconfigured = pointsAtLocalhost && !runningLocally;
+      timeoutErr.isNetworkError = true;
+      timeoutErr.isTimeout = true;
+      console.warn(`[API] Timeout connecting to ${endpoint}:`, timeoutErr.message);
+      throw timeoutErr;
+    }
     if (error.message === 'Failed to fetch' || error.name === 'TypeError') {
       // A deployed site built without VITE_API_BASE_URL still points at localhost,
       // which only exists on the developer's machine. Say so plainly.
-      const pointsAtLocalhost = /\/\/(localhost|127\.0\.0\.1)[:/]/.test(API_BASE_URL);
-      const runningLocally = ['localhost', '127.0.0.1'].includes(window.location.hostname);
       const netErr = new Error(pointsAtLocalhost && !runningLocally
         ? 'This site is not connected to a backend server yet (VITE_API_BASE_URL is not set for this deployment).'
         : `Cannot connect to backend server at ${API_BASE_URL}.`);

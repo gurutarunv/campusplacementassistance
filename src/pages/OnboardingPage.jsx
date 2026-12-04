@@ -41,36 +41,38 @@ export default function OnboardingPage({ user, onNavigate, onBack, addToast }) {
 
   const loadExistingProfile = async () => {
     setIsLoadingProfile(true);
-    try {
-      const res = await studentApi.getProfile();
-      if (res?.data) {
-        const p = res.data;
-        setName(p.fullName || user.username || '');
-        setEmail(p.email || user.email || '');
-        if (p.age != null) setAge(p.age.toString());
-        setMobile(p.phone || '');
-        setCgpa(p.cgpa != null ? p.cgpa.toString() : '');
-        setBranch(p.branch || '');
-        setGraduationYear(p.graduationYear != null ? p.graduationYear.toString() : '');
-        
-        const mappedSkills = p.skillsJson 
-          ? p.skillsJson.split(',').map(s => s.trim()).filter(Boolean)
-          : [];
-        setSkills(mappedSkills);
+    if (localStorage.getItem('auth_token')) {
+      try {
+        const res = await studentApi.getProfile();
+        if (res?.data) {
+          const p = res.data;
+          setName(p.fullName || user.username || '');
+          setEmail(p.email || user.email || '');
+          if (p.age != null) setAge(p.age.toString());
+          setMobile(p.phone || '');
+          setCgpa(p.cgpa != null ? p.cgpa.toString() : '');
+          setBranch(p.branch || '');
+          setGraduationYear(p.graduationYear != null ? p.graduationYear.toString() : '');
+          
+          const mappedSkills = p.skillsJson 
+            ? p.skillsJson.split(',').map(s => s.trim()).filter(Boolean)
+            : [];
+          setSkills(mappedSkills);
 
-        if (p.resumeFileName) {
-          setExistingResume({
-            fileName: p.resumeFileName,
-            fileSize: p.resumeFileSize,
-            uploadedAt: p.resumeUploadedAt,
-            resumeUrl: p.resumeUrl
-          });
+          if (p.resumeFileName) {
+            setExistingResume({
+              fileName: p.resumeFileName,
+              fileSize: p.resumeFileSize,
+              uploadedAt: p.resumeUploadedAt,
+              resumeUrl: p.resumeUrl
+            });
+          }
+          setIsLoadingProfile(false);
+          return;
         }
-        setIsLoadingProfile(false);
-        return;
+      } catch (err) {
+        console.warn('Backend student profile retrieval note:', err.message);
       }
-    } catch (err) {
-      console.warn('Backend student profile retrieval note:', err.message);
     }
 
     // Fallback: check localStorage cache
