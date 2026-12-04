@@ -130,7 +130,7 @@ export default function LoginPage({ onNavigate, onBack, addToast, setCurrentUser
       // let anyone edit localStorage to get into any dashboard.
       setIsLoading(false);
       if (err.isNetworkError) {
-        addToast('Cannot reach the placement server. Please make sure the backend is running and try again.', 'error');
+        addToast(err.isMisconfigured ? err.message : 'Cannot reach the placement server. Please make sure the backend is running and try again.', 'error');
       } else {
         addToast(errMsg || 'Sign in failed. Please try again.', 'error');
       }

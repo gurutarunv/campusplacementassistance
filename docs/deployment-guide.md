@@ -26,7 +26,45 @@ Uploaded resumes are stored in the `resume_uploads` volume and survive rebuilds.
 
 ---
 
-## 2. Standalone Cloud Deployment (Render, AWS, Railway, Heroku)
+## 2. Live Deployment: Vercel (frontend) + Render (backend) + hosted MySQL
+
+The Vercel site is only the React frontend. Logins, jobs and applications need the
+Spring Boot backend running on a public HTTPS address, plus a MySQL 8 database.
+
+### Step 1: Create a MySQL 8 database
+Any hosted MySQL 8 works (e.g. Railway, Aiven Developer plan, TiDB Cloud, a VPS).
+Note its JDBC URL, user and password. The URL looks like:
+```
+jdbc:mysql://HOST:PORT/campus_placement_db?sslMode=REQUIRED&serverTimezone=UTC
+```
+(Use the SSL options your provider documents.) The schema is created automatically by Flyway on first start.
+
+### Step 2: Deploy the backend on Render
+1. Render dashboard -> **New -> Blueprint** -> select this GitHub repository (it uses `render.yaml`).
+2. Fill in the secret values it asks for: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`,
+   `ADMIN_EMAIL`, `ADMIN_PASSWORD` (12+ characters). `JWT_SECRET` is generated for you.
+3. Wait for the deploy, then open `https://<your-service>.onrender.com/actuator/health`.
+   It should show `{"status":"UP"}`.
+
+Free Render services sleep after ~15 minutes idle; the first request after that takes ~30-60 seconds.
+Their disk is not persistent, so uploaded resume PDFs are lost on redeploy unless you add a Render Disk
+(paid) mounted at the `UPLOAD_DIR` path.
+
+### Step 3: Point the Vercel frontend at the backend
+1. Vercel -> Project -> **Settings -> Environment Variables**:
+   `VITE_API_BASE_URL = https://<your-service>.onrender.com/api/v1` (Production).
+2. **Redeploy** the latest production deployment (Vite reads this value at build time).
+3. If your frontend URL differs from `https://campusplacementassistance.vercel.app`, add it to
+   `CORS_ALLOWED_ORIGINS` on Render (comma-separated).
+
+### Step 4: Sign in
+Log in with `ADMIN_EMAIL` / `ADMIN_PASSWORD`. Students and recruiters register through Sign Up;
+approve new recruiter companies from the Admin console. (The `Admin@123`-style demo accounts exist
+only in the local dev profile.)
+
+---
+
+## 3. Standalone Cloud Deployment (Render, AWS, Railway, Heroku)
 
 ### Backend Deployment (e.g., Render / Railway / AWS Elastic Beanstalk):
 1. **Build Command:** `./mvnw clean package -DskipTests`

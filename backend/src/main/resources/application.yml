@@ -1,5 +1,6 @@
 server:
-  port: 8080
+  # Cloud hosts (Render, Railway, Heroku...) tell the app which port to use via PORT
+  port: ${PORT:8080}
   servlet:
     context-path: /
 
@@ -112,7 +113,9 @@ spring:
       on-profile: prod
 
   datasource:
-    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:campus_placement_db}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    # DB_URL lets a hosted MySQL provide its full JDBC URL (often with SSL options);
+    # otherwise the URL is assembled from DB_HOST / DB_PORT / DB_NAME (docker-compose).
+    url: ${DB_URL:jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:campus_placement_db}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
     driver-class-name: com.mysql.cj.jdbc.Driver
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}

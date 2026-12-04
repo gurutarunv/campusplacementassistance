@@ -57,7 +57,14 @@ async function request(endpoint, options = {}) {
     return response;
   } catch (error) {
     if (error.message === 'Failed to fetch' || error.name === 'TypeError') {
-      const netErr = new Error(`Cannot connect to backend server at ${API_BASE_URL}.`);
+      // A deployed site built without VITE_API_BASE_URL still points at localhost,
+      // which only exists on the developer's machine. Say so plainly.
+      const pointsAtLocalhost = /\/\/(localhost|127\.0\.0\.1)[:/]/.test(API_BASE_URL);
+      const runningLocally = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+      const netErr = new Error(pointsAtLocalhost && !runningLocally
+        ? 'This site is not connected to a backend server yet (VITE_API_BASE_URL is not set for this deployment).'
+        : `Cannot connect to backend server at ${API_BASE_URL}.`);
+      netErr.isMisconfigured = pointsAtLocalhost && !runningLocally;
       netErr.isNetworkError = true;
       netErr.originalMessage = error.message;
       console.warn(`[API] Network error connecting to ${endpoint}:`, error.message);

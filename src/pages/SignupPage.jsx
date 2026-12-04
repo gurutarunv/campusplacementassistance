@@ -122,7 +122,7 @@ export default function SignupPage({ onNavigate, onBack, addToast, setCurrentUse
         // and created a session the backend would never accept.
         if (err.isNetworkError) {
           setIsLoading(false);
-          addToast('Cannot reach the placement server. Please make sure the backend is running and try again.', 'error');
+          addToast(err.isMisconfigured ? err.message : 'Cannot reach the placement server. Please make sure the backend is running and try again.', 'error');
           return;
         }
 
@@ -164,7 +164,7 @@ export default function SignupPage({ onNavigate, onBack, addToast, setCurrentUse
         console.warn('[Signup] Recruiter registration notice:', err);
         if (err.isNetworkError) {
           setIsLoading(false);
-          addToast('Cannot reach the placement server. Please make sure the backend is running and try again.', 'error');
+          addToast(err.isMisconfigured ? err.message : 'Cannot reach the placement server. Please make sure the backend is running and try again.', 'error');
           return;
         }
 
